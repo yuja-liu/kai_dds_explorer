@@ -1,0 +1,17 @@
+services:
+  explorer:
+    build: .
+    image: dds-explorer:latest
+    container_name: dds-explorer
+    ports:
+      # host:container. To expose only to a reverse proxy on the same host, use "127.0.0.1:8765:8765".
+      - "8765:8765"
+    restart: unless-stopped
+    # The app only reads files; SQLite opens the DB read-only. /tmp is for SQLite temp files.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

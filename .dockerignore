@@ -1,0 +1,15 @@
+# Keep the build context small: only server.py, web/, the fit CSV and db/traces.sqlite are used.
+.git
+.gitignore
+.dockerignore
+notebook/
+data/20261214_dms_combined_trace.csv
+data/checksum
+db/*.tmp
+**/__pycache__/
+**/*.pyc
+**/_t*.html
+.DS_Store
+Dockerfile
+docker-compose.yml
+build_db.py
