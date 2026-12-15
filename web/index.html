@@ -109,6 +109,23 @@
 </div>
 
 <script>
+const password = "Prochlorococcus";
+const entry = prompt("Enter the password to view this page:");
+
+if (entry === password) {
+  // Wait for the DOM to load, then reveal the body
+  window.addEventListener("DOMContentLoaded", () => {
+    document.body.style.display = "block";
+  });
+} else {
+  // Clear the page and show an error if wrong or canceled
+  window.addEventListener("DOMContentLoaded", () => {
+    document.body.innerHTML = "<h1>Access Denied</h1>";
+    document.body.style.display = "block";
+  });
+}
+
+// Claude generated
 const DATA_URL = '../data/20261214_dms_combined_fit.csv';
 const EXPERIMENTS = ['Low_growth', 'High_growth'];
 const VARIABLES = ['Baseline', 'Amplitude', 'Period', 'Phase'];
@@ -146,8 +163,9 @@ let colorScale = null;   // {lo, hi} for continuous coloring
 let byExp = {};      // experiment -> Map(name -> row)
 let points = [];     // {name, x, y, xse, yse}
 // Strips: points rhythmic (Filter_passing True) in only one of the two axis experiments.
-let hPoints = [];    // {name, x}: True in the x-axis experiment, False in the y-axis one (bottom strip)
-let vPoints = [];    // {name, y}: True in the y-axis experiment, False in the x-axis one (left strip)
+// "False" includes having no fit row at all in that experiment.
+let hPoints = [];    // {name, x}: True in the x-axis experiment, False / no fit in the y-axis one (bottom strip)
+let vPoints = [];    // {name, y}: True in the y-axis experiment, False / no fit in the x-axis one (left strip)
 let stripsActive = false;   // Filter? = Yes and the two axes use different experiments
 let view = null;     // {x0, x1, y0, y1} data-space domain currently shown
 let home = null;     // full-data view, used as zoom = 1 reference for marker size
@@ -243,6 +261,9 @@ function jitterOf(name) {
   return ((h >>> 0) / 4294967296) * 2 - 1;
 }
 
+// Filter_passing for one fit row; a missing row (no fit in that experiment) counts as False.
+const passes = row => !!row && row.Filter_passing === 'True';
+
 // ---------- data selection ----------
 function rebuild(resetView = true) {
   const xe = sel.xExp.value, xv = sel.xVar.value, ye = sel.yExp.value, yv = sel.yVar.value;
@@ -262,12 +283,11 @@ function rebuild(resetView = true) {
   hPoints = []; vPoints = [];
   stripsActive = onlyPassing && xe !== ye;
   if (stripsActive) {
-    for (const [name, rx] of xm) {
-      const ry = ym.get(name);
-      if (!ry) continue;
-      if (rx.Filter_passing === 'True' && ry.Filter_passing === 'False' && isFinite(+rx[xv])) hPoints.push({ name, x: +rx[xv], xse: +rx[xv + '_SE'], jit: jitterOf(name) });
-      if (ry.Filter_passing === 'True' && rx.Filter_passing === 'False' && isFinite(+ry[yv])) vPoints.push({ name, y: +ry[yv], yse: +ry[yv + '_SE'], jit: jitterOf(name) });
-    }
+    // A Name with no fit row in an experiment counts as Filter_passing = False there.
+    for (const [name, rx] of xm)
+      if (passes(rx) && !passes(ym.get(name)) && isFinite(+rx[xv])) hPoints.push({ name, x: +rx[xv], xse: +rx[xv + '_SE'], jit: jitterOf(name) });
+    for (const [name, ry] of ym)
+      if (passes(ry) && !passes(xm.get(name)) && isFinite(+ry[yv])) vPoints.push({ name, y: +ry[yv], yse: +ry[yv + '_SE'], jit: jitterOf(name) });
   }
   assignColors();
   if (resetView) fitView();
